@@ -1,41 +1,107 @@
-const fileInput = document.getElementById("fileInput");
-const openBtn = document.getElementById("openBtn");
-const saveBtn = document.getElementById("saveBtn");
-const editor = document.getElementById("editor");
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NCN Editör</title>
 
-let currentText = "";
+<style>
+body{
+    font-family:Arial,sans-serif;
+    background:#f2f2f2;
+    margin:0;
+    padding:20px;
+}
+.container{
+    max-width:800px;
+    margin:auto;
+}
+h1{
+    text-align:center;
+}
+input,button{
+    width:100%;
+    padding:12px;
+    margin:8px 0;
+    font-size:16px;
+}
+textarea{
+    width:100%;
+    height:450px;
+    font-family:monospace;
+    font-size:14px;
+}
+button{
+    background:#007bff;
+    color:white;
+    border:none;
+    border-radius:8px;
+}
+button:hover{
+    background:#0056b3;
+}
+</style>
 
-openBtn.onclick = () => {
-    const file = fileInput.files[0];
-    if (!file) {
-        alert("Önce bir NCN dosyası seç.");
-        return;
-    }
+</head>
+<body>
 
-    const reader = new FileReader();
+<div class="container">
 
-    reader.onload = function (e) {
-        currentText = e.target.result;
-        editor.value = currentText;
-    };
+<h1>NCN Editör</h1>
 
-    reader.readAsText(file);
-};
+<input type="file" id="file">
 
-saveBtn.onclick = () => {
-    const blob = new Blob([editor.value], {
-        type: "text/plain;charset=utf-8"
-    });
+<button onclick="loadFile()">Dosyayı Aç</button>
 
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
+<textarea id="editor"></textarea>
 
-    let name = fileInput.files[0]
-        ? fileInput.files[0].name
-        : "duzenlenmis.ncn";
+<button onclick="saveFile()">NCN Olarak Kaydet</button>
 
-    a.download = name;
-    a.click();
+</div>
 
-    URL.revokeObjectURL(a.href);
-};
+<script>
+
+let fileName="duzenlenmis.ncn";
+
+function loadFile(){
+
+const file=document.getElementById("file").files[0];
+
+if(!file)return;
+
+fileName=file.name;
+
+const reader=new FileReader();
+
+reader.onload=function(e){
+
+document.getElementById("editor").value=e.target.result;
+
+}
+
+reader.readAsText(file);
+
+}
+
+function saveFile(){
+
+const text=document.getElementById("editor").value;
+
+const blob=new Blob([text],{type:"text/plain"});
+
+const a=document.createElement("a");
+
+a.href=URL.createObjectURL(blob);
+
+a.download=fileName;
+
+a.click();
+
+URL.revokeObjectURL(a.href);
+
+}
+
+</script>
+
+</body>
+</html>
