@@ -60,46 +60,56 @@ button:hover{
 </div>
 
 <script>
+<script>
 
-let fileName="duzenlenmis.ncn";
+let fileName = "duzenlenmis.ncn";
 
-function loadFile(){
+function loadFile() {
 
-const file=document.getElementById("file").files[0];
+    const input = document.getElementById("file");
 
-if(!file)return;
+    if (input.files.length === 0) {
+        alert("Lütfen bir NCN dosyası seç.");
+        return;
+    }
 
-fileName=file.name;
+    const file = input.files[0];
+    fileName = file.name;
 
-const reader=new FileReader();
+    const reader = new FileReader();
 
-reader.onload=function(e){
+    reader.onload = function (e) {
+        document.getElementById("editor").value = e.target.result;
+    };
 
-document.getElementById("editor").value=e.target.result;
+    reader.onerror = function () {
+        alert("Dosya okunamadı.");
+    };
 
+    reader.readAsText(file, "UTF-8");
 }
 
-reader.readAsText(file);
+function saveFile() {
 
+    const text = document.getElementById("editor").value;
+
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    URL.revokeObjectURL(url);
 }
 
-function saveFile(){
+</script>
 
-const text=document.getElementById("editor").value;
-
-const blob=new Blob([text],{type:"text/plain"});
-
-const a=document.createElement("a");
-
-a.href=URL.createObjectURL(blob);
-
-a.download=fileName;
-
-a.click();
-
-URL.revokeObjectURL(a.href);
-
-}
 
 </script>
 
