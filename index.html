@@ -1,475 +1,152 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>NCN Editor Pro</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;}
-html,body{height:100%;overflow:hidden;background:#1b1c1e;}
-#toolbar{
-  position:fixed;top:0;left:0;right:0;height:56px;
-  background:#242527;border-bottom:1px solid #333;
-  display:flex;align-items:center;gap:6px;padding:0 8px;
-  z-index:100;overflow-x:auto;white-space:nowrap;
-}
-#toolbar button{
-  height:40px;padding:0 12px;border:none;border-radius:6px;
-  background:#2f7ac8;color:#fff;font-size:14px;font-weight:600;
-  flex:0 0 auto;
-}
-#toolbar button.secondary{background:#3a3b3d;}
-#toolbar button:active{filter:brightness(1.2);}
-#toolbar .filename{color:#9aa0a6;font-size:12px;padding:0 6px;flex:0 0 auto;}
-input[type=file]{display:none;}
-canvas{position:absolute;top:56px;left:0;background:#f4f5f6;touch-action:none;}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basit Web Netcad</title>
+    
+    <!-- Leaflet (Harita Altyapısı) CSS ve JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- KML okumak için eklenti -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-omnivore/0.3.4/leaflet-omnivore.min.js"></script>
+    
+    <!-- DXF okumak için eklenti -->
+    <script src="https://cdn.jsdelivr.net/npm/dxf-parser@1.1.2/dist/dxf-parser.min.js"></script>
 
-#info{
-  position:fixed;bottom:0;left:0;right:0;
-  background:#242527;color:#e8eaed;border-top:1px solid #333;
-  padding:8px 12px;font-size:12px;font-family:'Consolas',monospace;
-  z-index:90;white-space:nowrap;overflow-x:auto;
-}
-
-#pointPanel{
-  position:fixed;left:0;right:0;bottom:0;
-  background:#242527;border-top:1px solid #3a7bd5;
-  padding:14px;z-index:200;display:none;
-  box-shadow:0 -4px 16px rgba(0,0,0,.4);
-}
-#pointPanel h3{color:#fff;font-size:14px;margin-bottom:10px;}
-#pointPanel .row{display:flex;gap:8px;margin-bottom:8px;}
-#pointPanel label{
-  flex:1;display:flex;flex-direction:column;gap:4px;
-  color:#9aa0a6;font-size:11px;
-}
-#pointPanel input{
-  display:block;width:100%;padding:8px;border-radius:6px;
-  border:1px solid #444;background:#1b1c1e;color:#fff;
-  font-family:'Consolas',monospace;font-size:14px;
-}
-#pointPanel .btns{display:flex;gap:8px;margin-top:6px;}
-#pointPanel .btns button{flex:1;height:40px;border:none;border-radius:6px;font-weight:600;font-size:14px;}
-#applyBtn{background:#2f7ac8;color:#fff;}
-#deleteBtn{background:#c0392b;color:#fff;}
-#closePanelBtn{background:#3a3b3d;color:#fff;}
-
-#listPanel{
-  position:fixed;top:56px;right:0;bottom:0;width:min(320px,80vw);
-  background:#242527;border-left:1px solid #333;z-index:150;
-  display:none;flex-direction:column;
-}
-#listPanel .lhead{
-  padding:10px;display:flex;justify-content:space-between;align-items:center;
-  border-bottom:1px solid #333;color:#fff;font-size:14px;font-weight:600;
-}
-#listPanel .lhead button{border:none;background:#3a3b3d;color:#fff;border-radius:6px;height:32px;padding:0 10px;}
-#listBody{flex:1;overflow-y:auto;}
-.listItem{
-  padding:10px 12px;border-bottom:1px solid #2e2f31;color:#e8eaed;
-  font-family:'Consolas',monospace;font-size:12px;cursor:pointer;
-}
-.listItem:active,.listItem.active{background:#2f7ac8;}
-.listItem .nm{font-weight:700;color:#7bb8ff;}
-.listItem.active .nm{color:#fff;}
-</style>
+    <style>
+        body { margin: 0; padding: 0; font-family: Arial, sans-serif; }
+        #toolbar { padding: 15px; background: #2c3e50; color: white; display: flex; gap: 15px; align-items: center; }
+        #map { width: 100vw; height: calc(100vh - 60px); background-color: #f4f4f4; }
+        input[type="file"] { background: #ecf0f1; color: #333; padding: 5px; border-radius: 4px; }
+    </style>
 </head>
 <body>
 
-<div id="toolbar">
-  <input type="file" id="file">
-  <button onclick="document.getElementById('file').click()">📂 Aç</button>
-  <button id="saveBtn" class="secondary">💾 Kaydet</button>
-  <button id="listBtn" class="secondary">📋 Liste</button>
-  <button id="swapBtn" class="secondary" title="Y ve X kolonlarını değiştir">Y⇄X</button>
-  <button id="zoomIn" class="secondary">＋</button>
-  <button id="zoomOut" class="secondary">－</button>
-  <button id="fitBtn" class="secondary">⤢</button>
-  <span class="filename" id="filenameLabel">Dosya yok</span>
-</div>
+    <div id="toolbar">
+        <b>WebCAD Okuyucu</b>
+        <input type="file" id="fileInput" accept=".ncn, .kml, .dxf" />
+        <span id="status">Dosya bekleniyor...</span>
+    </div>
 
-<canvas id="canvas"></canvas>
+    <div id="map"></div>
 
-<div id="info">Nokta : - &nbsp;|&nbsp; Toplam: 0 nokta</div>
+    <script>
+        // 1. Haritayı Başlat
+        // Türkiye koordinatlarına odaklanmış temel bir altlık
+        const map = L.map('map').setView([39.0, 35.0], 6);
 
-<div id="pointPanel">
-  <h3 id="panelTitle">Nokta Düzenle</h3>
-  <div class="row">
-    <label>Nokta No
-      <input id="fName" type="text">
-    </label>
-    <label>Kod
-      <input id="fKod" type="text">
-    </label>
-  </div>
-  <div class="row">
-    <label>Y
-      <input id="fY" type="number" step="any" inputmode="decimal">
-    </label>
-    <label>X
-      <input id="fX" type="number" step="any" inputmode="decimal">
-    </label>
-    <label>Kot (Z)
-      <input id="fZ" type="number" step="any" inputmode="decimal">
-    </label>
-  </div>
-  <div class="btns">
-    <button id="applyBtn">Uygula</button>
-    <button id="deleteBtn">Sil</button>
-    <button id="closePanelBtn">Kapat</button>
-  </div>
-</div>
+        // OpenStreetMap altlığı
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
 
-<div id="listPanel">
-  <div class="lhead"><span>Nokta Listesi</span><button id="closeListBtn">Kapat</button></div>
-  <div id="listBody"></div>
-</div>
+        // Katmanları tutacağımız grup
+        const dataLayer = L.layerGroup().addTo(map);
 
-<script>
-const canvas = document.getElementById("canvas");
-const ctx = canvas.getContext("2d");
+        // 2. Dosya Yükleme Dinleyicisi
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
 
-function resize(){
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight - 56;
-  draw();
-}
-window.addEventListener("resize", resize);
-resize();
+            const reader = new FileReader();
+            const ext = file.name.split('.').pop().toLowerCase();
+            document.getElementById('status').innerText = file.name + " yükleniyor...";
 
-// ---- Data ----
-let points = [];        // {name, y, x, z, kod}
-let delimiter = " ";
-let selected = -1;
-let swapped = false;
+            reader.onload = function(event) {
+                const content = event.target.result;
+                dataLayer.clearLayers(); // Eski veriyi temizle
 
-// ---- View (world -> screen) ----
-// world x = point.y (doğu), world y = point.x (kuzey)
-let view = { scale: 1, offX: 0, offY: 0 };
+                if (ext === 'ncn') {
+                    parseNCN(content);
+                } else if (ext === 'kml') {
+                    parseKML(content);
+                } else if (ext === 'dxf') {
+                    parseDXF(content);
+                } else {
+                    alert("Desteklenmeyen dosya formatı!");
+                }
+                
+                document.getElementById('status').innerText = file.name + " başarıyla açıldı.";
+            };
 
-function worldOf(p){
-  return swapped ? { wx: p.x, wy: p.y } : { wx: p.y, wy: p.x };
-}
+            reader.readAsText(file);
+        });
 
-function worldToScreen(wx, wy){
-  return {
-    x: view.offX + wx * view.scale,
-    y: canvas.height - (view.offY + wy * view.scale)
-  };
-}
-function screenToWorld(sx, sy){
-  return {
-    wx: (sx - view.offX) / view.scale,
-    wy: (canvas.height - sy - view.offY) / view.scale
-  };
-}
+        // 3. NCN Dosyası Ayrıştırıcı (Netcad Nokta Dosyası)
+        function parseNCN(data) {
+            const lines = data.split('\n');
+            let bounds = [];
 
-function fitView(){
-  if(points.length === 0) return;
-  let xs = points.map(p => worldOf(p).wx);
-  let ys = points.map(p => worldOf(p).wy);
-  let minX = Math.min(...xs), maxX = Math.max(...xs);
-  let minY = Math.min(...ys), maxY = Math.max(...ys);
-  let pad = 40;
-  let sx = (canvas.width - pad*2) / ((maxX - minX) || 1);
-  let sy = (canvas.height - pad*2) / ((maxY - minY) || 1);
-  view.scale = Math.min(sx, sy);
-  view.offX = pad - minX * view.scale;
-  view.offY = pad - minY * view.scale;
-  draw();
-}
+            lines.forEach(line => {
+                // NCN Formatı genelde: NoktaNo Y X Z Kod şeklindedir (Boşluklarla ayrılmış)
+                const parts = line.trim().split(/\s+/);
+                if (parts.length >= 3) {
+                    const id = parts[0];
+                    // DİKKAT: NCN dosyaları genelde ITFR/ED50 (UTM) projeksiyonundadır.
+                    // Web haritaları WGS84 (Enlem/Boylam) kullanır.
+                    // Bu basit örnekte gelen verinin Enlem(X) ve Boylam(Y) olduğunu varsayıyoruz.
+                    const y = parseFloat(parts[1]); // Boylam (Easting)
+                    const x = parseFloat(parts[2]); // Enlem (Northing)
 
-// ---- Parsing ----
-document.getElementById("file").addEventListener("change", function(e){
-  const file = e.target.files[0];
-  if(!file) return;
-  document.getElementById("filenameLabel").textContent = file.name;
-  const reader = new FileReader();
-  reader.onload = function(ev){
-    const lines = ev.target.result.split(/\r?\n/).filter(l => l.trim().length > 0);
-    points = [];
-    lines.forEach(line => {
-      delimiter = line.includes(",") ? "," : " ";
-      const cols = line.trim().split(/[\s,]+/);
-      if(cols.length >= 3){
-        const name = cols[0];
-        const y = parseFloat(cols[1]);
-        const x = parseFloat(cols[2]);
-        const z = cols.length >= 4 ? parseFloat(cols[3]) : 0;
-        const kod = cols.length >= 5 ? cols.slice(4).join(" ") : "";
-        if(!isNaN(y) && !isNaN(x)){
-          points.push({ name, y, x, z: isNaN(z) ? 0 : z, kod });
+                    if (!isNaN(x) && !isNaN(y)) {
+                        const marker = L.circleMarker([x, y], {
+                            radius: 4,
+                            fillColor: "#ff7800",
+                            color: "#000",
+                            weight: 1,
+                            opacity: 1,
+                            fillOpacity: 0.8
+                        });
+                        marker.bindPopup(`<b>Nokta No:</b> ${id}<br><b>Y:</b> ${y}<br><b>X:</b> ${x}`);
+                        dataLayer.addLayer(marker);
+                        bounds.push([x, y]);
+                    }
+                }
+            });
+
+            if (bounds.length > 0) map.fitBounds(bounds);
         }
-      }
-    });
-    selected = -1;
-    hidePanel();
-    fitView();
-    updateInfo();
-    renderList();
-  };
-  reader.readAsText(file, "UTF-8");
-});
 
-// ---- Drawing ----
-function draw(){
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = "#f4f5f6";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  if(points.length === 0) return;
+        // 4. KML Dosyası Ayrıştırıcı
+        function parseKML(data) {
+            // omnivore kütüphanesi KML string verisini GeoJSON'a çevirip haritaya basar
+            const runLayer = omnivore.kml.parse(data).addTo(dataLayer);
+            runLayer.on('ready', function() {
+                map.fitBounds(runLayer.getBounds());
+            });
+        }
 
-  const showLabels = view.scale > 1.5;
-  points.forEach((p, i) => {
-    const w = worldOf(p);
-    const s = worldToScreen(w.wx, w.wy);
-    const isSel = i === selected;
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, isSel ? 7 : 4, 0, Math.PI * 2);
-    ctx.fillStyle = isSel ? "#e53935" : "#1976d2";
-    ctx.fill();
-    if(isSel){
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = "#fff";
-      ctx.stroke();
-    }
-    if(showLabels || isSel){
-      ctx.fillStyle = "#222";
-      ctx.font = "11px Consolas, monospace";
-      ctx.fillText(p.name, s.x + 8, s.y - 6);
-    }
-  });
-}
+        // 5. DXF Dosyası Ayrıştırıcı (Çizgi ve Noktalar)
+        function parseDXF(data) {
+            const parser = new DxfParser();
+            try {
+                const dxf = parser.parseSync(data);
+                let bounds = [];
 
-function updateInfo(){
-  const info = document.getElementById("info");
-  if(selected === -1){
-    info.textContent = `Nokta : - | Toplam: ${points.length} nokta`;
-  } else {
-    const p = points[selected];
-    info.textContent = `Nokta: ${p.name} | Y: ${p.y.toFixed(3)} | X: ${p.x.toFixed(3)} | Kot: ${p.z.toFixed(3)} | Kod: ${p.kod || "-"} | Toplam: ${points.length}`;
-  }
-}
+                dxf.entities.forEach(entity => {
+                    if (entity.type === 'LINE') {
+                        const p1 = [entity.vertices[0].y, entity.vertices[0].x];
+                        const p2 = [entity.vertices[1].y, entity.vertices[1].x];
+                        const line = L.polyline([p1, p2], {color: 'blue'}).addTo(dataLayer);
+                        bounds.push(p1, p2);
+                    } 
+                    else if (entity.type === 'POINT') {
+                        const pt = [entity.position.y, entity.position.x];
+                        L.circleMarker(pt, { radius: 3, color: 'red' }).addTo(dataLayer);
+                        bounds.push(pt);
+                    }
+                    // LWPOLYLINE gibi diğer entity türleri için burası geliştirilebilir
+                });
 
-// ---- Point panel ----
-function showPanel(i){
-  selected = i;
-  const p = points[i];
-  document.getElementById("panelTitle").textContent = "Nokta Düzenle";
-  document.getElementById("fName").value = p.name;
-  document.getElementById("fKod").value = p.kod;
-  document.getElementById("fY").value = p.y;
-  document.getElementById("fX").value = p.x;
-  document.getElementById("fZ").value = p.z;
-  document.getElementById("pointPanel").style.display = "block";
-  updateInfo();
-  draw();
-}
-function hidePanel(){
-  document.getElementById("pointPanel").style.display = "none";
-}
-document.getElementById("closePanelBtn").addEventListener("click", () => {
-  selected = -1;
-  hidePanel();
-  updateInfo();
-  draw();
-});
-document.getElementById("applyBtn").addEventListener("click", () => {
-  if(selected === -1) return;
-  const p = points[selected];
-  p.name = document.getElementById("fName").value || p.name;
-  p.kod = document.getElementById("fKod").value;
-  p.y = parseFloat(document.getElementById("fY").value);
-  p.x = parseFloat(document.getElementById("fX").value);
-  p.z = parseFloat(document.getElementById("fZ").value) || 0;
-  updateInfo();
-  draw();
-  renderList();
-});
-document.getElementById("deleteBtn").addEventListener("click", () => {
-  if(selected === -1) return;
-  points.splice(selected, 1);
-  selected = -1;
-  hidePanel();
-  updateInfo();
-  draw();
-  renderList();
-});
+                if (bounds.length > 0) map.fitBounds(bounds);
 
-// ---- List panel ----
-function renderList(){
-  const body = document.getElementById("listBody");
-  body.innerHTML = "";
-  points.forEach((p, i) => {
-    const div = document.createElement("div");
-    div.className = "listItem" + (i === selected ? " active" : "");
-    div.innerHTML = `<span class="nm">${p.name}</span> &nbsp; Y:${p.y.toFixed(2)} X:${p.x.toFixed(2)} Z:${p.z.toFixed(2)} ${p.kod ? "["+p.kod+"]" : ""}`;
-    div.addEventListener("click", () => {
-      const w = worldOf(p);
-      view.offX = canvas.width/2 - w.wx * view.scale;
-      view.offY = canvas.height/2 - w.wy * view.scale;
-      showPanel(i);
-      document.getElementById("listPanel").style.display = "none";
-      renderList();
-    });
-    body.appendChild(div);
-  });
-}
-document.getElementById("listBtn").addEventListener("click", () => {
-  const lp = document.getElementById("listPanel");
-  lp.style.display = lp.style.display === "flex" ? "none" : "flex";
-});
-document.getElementById("closeListBtn").addEventListener("click", () => {
-  document.getElementById("listPanel").style.display = "none";
-});
-
-// ---- Swap Y/X ----
-document.getElementById("swapBtn").addEventListener("click", () => {
-  swapped = !swapped;
-  fitView();
-});
-
-// ---- Zoom buttons ----
-function zoomAtCenter(factor){
-  const cx = canvas.width/2, cy = canvas.height/2;
-  const before = screenToWorld(cx, cy);
-  view.scale *= factor;
-  const after = worldToScreen(before.wx, before.wy);
-  view.offX += cx - after.x;
-  view.offY -= cy - after.y;
-  draw();
-}
-document.getElementById("zoomIn").addEventListener("click", () => zoomAtCenter(1.25));
-document.getElementById("zoomOut").addEventListener("click", () => zoomAtCenter(0.8));
-document.getElementById("fitBtn").addEventListener("click", fitView);
-
-canvas.addEventListener("wheel", e => {
-  e.preventDefault();
-  const rect = canvas.getBoundingClientRect();
-  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
-  const before = screenToWorld(sx, sy);
-  view.scale *= (e.deltaY < 0 ? 1.1 : 0.9);
-  const after = worldToScreen(before.wx, before.wy);
-  view.offX += sx - after.x;
-  view.offY -= sy - after.y;
-  draw();
-}, { passive:false });
-
-// ---- Pointer interaction: pan / select / drag point / pinch zoom ----
-let pointers = new Map();
-let dragMode = null; // 'pan' | 'point' | 'pinch'
-let dragPointIndex = -1;
-let panStart = null;
-let pinchStartDist = 0;
-let pinchStartScale = 1;
-let moved = false;
-
-function hitTestPoint(sx, sy){
-  let best = -1, bestD = 16; // px tolerance
-  points.forEach((p, i) => {
-    const w = worldOf(p);
-    const s = worldToScreen(w.wx, w.wy);
-    const d = Math.hypot(s.x - sx, s.y - sy);
-    if(d < bestD){ bestD = d; best = i; }
-  });
-  return best;
-}
-
-canvas.addEventListener("pointerdown", e => {
-  canvas.setPointerCapture(e.pointerId);
-  const rect = canvas.getBoundingClientRect();
-  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
-  pointers.set(e.pointerId, { x: sx, y: sy });
-  moved = false;
-
-  if(pointers.size === 1){
-    const hit = hitTestPoint(sx, sy);
-    if(hit !== -1){
-      dragMode = "point";
-      dragPointIndex = hit;
-    } else {
-      dragMode = "pan";
-      panStart = { sx, sy, offX: view.offX, offY: view.offY };
-    }
-  } else if(pointers.size === 2){
-    dragMode = "pinch";
-    const pts = [...pointers.values()];
-    pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-    pinchStartScale = view.scale;
-  }
-});
-
-canvas.addEventListener("pointermove", e => {
-  if(!pointers.has(e.pointerId)) return;
-  const rect = canvas.getBoundingClientRect();
-  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
-  pointers.set(e.pointerId, { x: sx, y: sy });
-
-  if(dragMode === "point" && dragPointIndex !== -1){
-    moved = true;
-    const w = screenToWorld(sx, sy);
-    const p = points[dragPointIndex];
-    if(swapped){ p.x = w.wx; p.y = w.wy; }
-    else { p.y = w.wx; p.x = w.wy; }
-    draw();
-  } else if(dragMode === "pan" && panStart){
-    moved = true;
-    view.offX = panStart.offX + (sx - panStart.sx);
-    view.offY = panStart.offY - (sy - panStart.sy);
-    draw();
-  } else if(dragMode === "pinch" && pointers.size === 2){
-    moved = true;
-    const pts = [...pointers.values()];
-    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-    const mid = { x: (pts[0].x+pts[1].x)/2, y: (pts[0].y+pts[1].y)/2 };
-    const before = screenToWorld(mid.x, mid.y);
-    view.scale = pinchStartScale * (dist / pinchStartDist);
-    const after = worldToScreen(before.wx, before.wy);
-    view.offX += mid.x - after.x;
-    view.offY -= mid.y - after.y;
-    draw();
-  }
-});
-
-function endPointer(e){
-  pointers.delete(e.pointerId);
-  if(dragMode === "point" && dragPointIndex !== -1){
-    showPanel(dragPointIndex);
-    renderList();
-  }
-  if(pointers.size === 0){
-    dragMode = null;
-    dragPointIndex = -1;
-    panStart = null;
-  } else if(pointers.size === 1){
-    // pinch bittiyse tek parmakla pan'a geç
-    const [id, p] = [...pointers.entries()][0];
-    dragMode = "pan";
-    panStart = { sx: p.x, sy: p.y, offX: view.offX, offY: view.offY };
-  }
-}
-canvas.addEventListener("pointerup", endPointer);
-canvas.addEventListener("pointercancel", endPointer);
-
-// ---- Save ----
-document.getElementById("saveBtn").addEventListener("click", () => {
-  if(points.length === 0){ alert("Kaydedilecek nokta yok."); return; }
-  const lines = points.map(p => {
-    const cols = [p.name, p.y, p.x, p.z];
-    if(p.kod) cols.push(p.kod);
-    return cols.join(delimiter === "," ? "," : " ");
-  });
-  const blob = new Blob([lines.join("\n")], { type: "text/plain" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = (document.getElementById("filenameLabel").textContent.replace(/\.ncn$|\.txt$/i,"") || "export") + "_duzenli.ncn";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-});
-
-draw();
-</script>
+            } catch(err) {
+                console.error("DXF Okunurken hata:", err);
+                alert("DXF dosyası işlenirken bir hata oluştu.");
+            }
+        }
+    </script>
 </body>
 </html>
