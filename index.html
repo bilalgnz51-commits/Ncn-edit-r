@@ -3,149 +3,210 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Basit Web Netcad</title>
-    
-    <!-- Leaflet (Harita Altyapısı) CSS ve JS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    
-    <!-- KML okumak için eklenti -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-omnivore/0.3.4/leaflet-omnivore.min.js"></script>
-    
-    <!-- DXF okumak için eklenti -->
-    <script src="https://cdn.jsdelivr.net/npm/dxf-parser@1.1.2/dist/dxf-parser.min.js"></script>
-
+    <title>Web Tabanlı .NCN Görüntüleyici</title>
     <style>
-        body { margin: 0; padding: 0; font-family: Arial, sans-serif; }
-        #toolbar { padding: 15px; background: #2c3e50; color: white; display: flex; gap: 15px; align-items: center; }
-        #map { width: 100vw; height: calc(100vh - 60px); background-color: #f4f4f4; }
-        input[type="file"] { background: #ecf0f1; color: #333; padding: 5px; border-radius: 4px; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f9;
+            color: #333;
+        }
+        h2 {
+            color: #2c3e50;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .panel {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            flex: 1;
+        }
+        #canvas-container {
+            text-align: center;
+        }
+        canvas {
+            background-color: #000;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            cursor: crosshair;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+        }
+        th {
+            background-color: #34495e;
+            color: white;
+            position: sticky;
+            top: 0;
+        }
+        .table-container {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        input[type="file"] {
+            padding: 10px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .info {
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-top: 10px;
+        }
     </style>
 </head>
 <body>
 
-    <div id="toolbar">
-        <b>WebCAD Okuyucu</b>
-        <input type="file" id="fileInput" accept=".ncn, .kml, .dxf" />
-        <span id="status">Dosya bekleniyor...</span>
+    <h2>Netcad (.NCN) Nokta Görüntüleyici</h2>
+    <input type="file" id="fileInput" accept=".ncn" />
+    <div class="info" id="status">Lütfen bir .ncn dosyası seçin...</div>
+
+    <div class="container">
+        <!-- Tablo Görünümü -->
+        <div class="panel">
+            <h3>Nokta Listesi</h3>
+            <div class="table-container">
+                <table id="pointTable">
+                    <thead>
+                        <tr>
+                            <th>Nokta Adı</th>
+                            <th>Y (Sağa)</th>
+                            <th>X (Yukarı)</th>
+                            <th>Z (Kot)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Noktalar buraya eklenecek -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Grafik Görünüm -->
+        <div class="panel" id="canvas-container">
+            <h3>Grafik Ekran</h3>
+            <canvas id="cadCanvas" width="600" height="500"></canvas>
+            <div class="info">Siyah ekran üzerinde noktalar beyaz olarak çizilir. Netcad'deki Y-X koordinat düzlemine göre otomatik ölçeklenir.</div>
+        </div>
     </div>
 
-    <div id="map"></div>
-
     <script>
-        // 1. Haritayı Başlat
-        // Türkiye koordinatlarına odaklanmış temel bir altlık
-        const map = L.map('map').setView([39.0, 35.0], 6);
-
-        // OpenStreetMap altlığı
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap'
-        }).addTo(map);
-
-        // Katmanları tutacağımız grup
-        const dataLayer = L.layerGroup().addTo(map);
-
-        // 2. Dosya Yükleme Dinleyicisi
         document.getElementById('fileInput').addEventListener('change', function(e) {
             const file = e.target.files[0];
             if (!file) return;
 
             const reader = new FileReader();
-            const ext = file.name.split('.').pop().toLowerCase();
-            document.getElementById('status').innerText = file.name + " yükleniyor...";
-
-            reader.onload = function(event) {
-                const content = event.target.result;
-                dataLayer.clearLayers(); // Eski veriyi temizle
-
-                if (ext === 'ncn') {
-                    parseNCN(content);
-                } else if (ext === 'kml') {
-                    parseKML(content);
-                } else if (ext === 'dxf') {
-                    parseDXF(content);
-                } else {
-                    alert("Desteklenmeyen dosya formatı!");
-                }
-                
-                document.getElementById('status').innerText = file.name + " başarıyla açıldı.";
+            
+            reader.onload = function(e) {
+                const text = e.target.result;
+                processNCNData(text);
             };
 
             reader.readAsText(file);
         });
 
-        // 3. NCN Dosyası Ayrıştırıcı (Netcad Nokta Dosyası)
-        function parseNCN(data) {
-            const lines = data.split('\n');
-            let bounds = [];
+        function processNCNData(text) {
+            const lines = text.split('\n');
+            const points = [];
+            const tbody = document.querySelector('#pointTable tbody');
+            tbody.innerHTML = ''; // Tabloyu temizle
 
-            lines.forEach(line => {
-                // NCN Formatı genelde: NoktaNo Y X Z Kod şeklindedir (Boşluklarla ayrılmış)
-                const parts = line.trim().split(/\s+/);
-                if (parts.length >= 3) {
-                    const id = parts[0];
-                    // DİKKAT: NCN dosyaları genelde ITFR/ED50 (UTM) projeksiyonundadır.
-                    // Web haritaları WGS84 (Enlem/Boylam) kullanır.
-                    // Bu basit örnekte gelen verinin Enlem(X) ve Boylam(Y) olduğunu varsayıyoruz.
-                    const y = parseFloat(parts[1]); // Boylam (Easting)
-                    const x = parseFloat(parts[2]); // Enlem (Northing)
+            let minX = Infinity, maxX = -Infinity;
+            let minY = Infinity, maxY = -Infinity;
 
-                    if (!isNaN(x) && !isNaN(y)) {
-                        const marker = L.circleMarker([x, y], {
-                            radius: 4,
-                            fillColor: "#ff7800",
-                            color: "#000",
-                            weight: 1,
-                            opacity: 1,
-                            fillOpacity: 0.8
-                        });
-                        marker.bindPopup(`<b>Nokta No:</b> ${id}<br><b>Y:</b> ${y}<br><b>X:</b> ${x}`);
-                        dataLayer.addLayer(marker);
-                        bounds.push([x, y]);
-                    }
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (line === '') continue;
+
+                // Boşluk veya sekmelere göre ayır
+                const parts = line.split(/\s+/);
+
+                if (parts.length >= 4) {
+                    const name = parts[0];
+                    const y = parseFloat(parts[1]); // Haritacılıkta Y ekseni doğu-batı (Sağa)
+                    const x = parseFloat(parts[2]); // Haritacılıkta X ekseni kuzey-güney (Yukarı)
+                    const z = parseFloat(parts[3]);
+
+                    if (isNaN(y) || isNaN(x)) continue;
+
+                    points.push({ name, y, x, z });
+
+                    // Min-Max sınırlarını belirle (Çizim ekranını ölçeklemek için)
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+
+                    // Tabloya ekle
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td>${name}</td><td>${y.toFixed(4)}</td><td>${x.toFixed(4)}</td><td>${z.toFixed(4)}</td>`;
+                    tbody.appendChild(tr);
                 }
-            });
-
-            if (bounds.length > 0) map.fitBounds(bounds);
-        }
-
-        // 4. KML Dosyası Ayrıştırıcı
-        function parseKML(data) {
-            // omnivore kütüphanesi KML string verisini GeoJSON'a çevirip haritaya basar
-            const runLayer = omnivore.kml.parse(data).addTo(dataLayer);
-            runLayer.on('ready', function() {
-                map.fitBounds(runLayer.getBounds());
-            });
-        }
-
-        // 5. DXF Dosyası Ayrıştırıcı (Çizgi ve Noktalar)
-        function parseDXF(data) {
-            const parser = new DxfParser();
-            try {
-                const dxf = parser.parseSync(data);
-                let bounds = [];
-
-                dxf.entities.forEach(entity => {
-                    if (entity.type === 'LINE') {
-                        const p1 = [entity.vertices[0].y, entity.vertices[0].x];
-                        const p2 = [entity.vertices[1].y, entity.vertices[1].x];
-                        const line = L.polyline([p1, p2], {color: 'blue'}).addTo(dataLayer);
-                        bounds.push(p1, p2);
-                    } 
-                    else if (entity.type === 'POINT') {
-                        const pt = [entity.position.y, entity.position.x];
-                        L.circleMarker(pt, { radius: 3, color: 'red' }).addTo(dataLayer);
-                        bounds.push(pt);
-                    }
-                    // LWPOLYLINE gibi diğer entity türleri için burası geliştirilebilir
-                });
-
-                if (bounds.length > 0) map.fitBounds(bounds);
-
-            } catch(err) {
-                console.error("DXF Okunurken hata:", err);
-                alert("DXF dosyası işlenirken bir hata oluştu.");
             }
+
+            document.getElementById('status').innerText = `${points.length} adet nokta başarıyla okundu.`;
+            drawPoints(points, minX, maxX, minY, maxY);
+        }
+
+        function drawPoints(points, minX, maxX, minY, maxY) {
+            const canvas = document.getElementById('cadCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            const width = canvas.width;
+            const height = canvas.height;
+
+            // Ekranı temizle
+            ctx.clearRect(0, 0, width, height);
+
+            // Eğer tek bir nokta varsa veya min=max ise çizimi iptal et
+            if (points.length < 2 || minX === maxX || minY === maxY) {
+                ctx.fillStyle = 'white';
+                ctx.fillText("Çizim için yeterli veya dağılımlı nokta yok.", 20, 20);
+                return;
+            }
+
+            // Margin/Padding payı bırakalım ki noktalar tam kenara yapışmasın
+            const padding = 20;
+            const drawWidth = width - (padding * 2);
+            const drawHeight = height - (padding * 2);
+
+            // X ve Y eksenleri için ölçek faktörlerini hesapla (Orantıyı korumak için en küçük ölçeği al)
+            const scaleY = drawWidth / (maxY - minY);
+            const scaleX = drawHeight / (maxX - minX);
+            const scale = Math.min(scaleX, scaleY);
+
+            ctx.fillStyle = '#00ff00'; // Nokta rengi (Yeşil)
+            ctx.font = '10px Arial';
+
+            points.forEach(p => {
+                // Koordinatları Canvas piksellerine dönüştür
+                // Haritacılıkta X yukarıya doğru artar, ancak Canvas'ta Y aşağıya doğru artar. Bu yüzden ekranın Y değerini ters çeviriyoruz.
+                const screenX = padding + (p.y - minY) * scale;
+                const screenY = height - padding - (p.x - minX) * scale;
+
+                // Noktayı çiz (1 piksel boyutunda kare)
+                ctx.fillRect(screenX, screenY, 2, 2);
+
+                // Nokta adını çizmek istersen (çok yoğun verilerde ekranı doldurabilir, şimdilik yorum satırı)
+                // ctx.fillStyle = 'white';
+                // ctx.fillText(p.name, screenX + 3, screenY - 3);
+                // ctx.fillStyle = '#00ff00';
+            });
         }
     </script>
 </body>
